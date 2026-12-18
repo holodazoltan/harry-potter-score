@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="hu">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#110e0c">
+    <title>Harry Potter pontszám</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23110e0c'/%3E%3Cpath d='M32 10l3.8 11.4H48l-9.6 7 3.7 11.2L32 33.2 21.9 39.6l3.7-11.2-9.6-7h12.2z' fill='%23e0c36a'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=20) }}">
+  </head>
+  <body{% if board_only %} data-board-only{% endif %}>
+    <main class="shell">
+      <header class="mast">
+        <p class="kicker">Roxforti házkupa</p>
+        <h1>Harry Potter pontszám</h1>
+        <p class="lede">
+          {% if board_only %}
+          A négy ház kupája, ahogy éppen áll.
+          {% else %}
+          Négy ház, egy születésnapi party. Válaszd ki a befejezett próbát, aztán adj pontot a csapatnak.
+          {% endif %}
+        </p>
+        <p class="page-links">
+          <button type="button" id="music-toggle" class="music-toggle" aria-pressed="false">Zene</button>
+          {% if board_only %}
+          <a href="{{ url_for('index') }}">Pontozás</a>
+          {% else %}
+          <a href="{{ url_for('result') }}">Eredmény</a>
+          {% endif %}
+        </p>
+        <p class="leader" id="leader">A kupa még üres.</p>
+        <p class="winner" id="winner" hidden></p>
+        <div class="standings" id="standings" aria-hidden="true">
+          {% for house in houses %}
+          <div class="seg" data-house="{{ house.slug }}" style="width: 25%"><span>{{ house.name }}</span></div>
+          {% endfor %}
+        </div>
+        <section class="stage" aria-label="Házi zászlók">
+          <img src="{{ url_for('static', filename='houses/hogwarts-houses.jpeg') }}" alt="Griffendél, Hollóhát, Mardekár és Hugrabug zászlói">
+          {% for house in houses %}
+          <div class="banner-score" data-house="{{ house.slug }}">
+            <div class="lift" data-house="{{ house.slug }}">
+              <div class="lift-fill" data-lift data-house="{{ house.slug }}"></div>
+            </div>
+            <p class="score" data-score data-house="{{ house.slug }}">{{ scores[house.slug] }}</p>
+            <p class="place" data-rank data-house="{{ house.slug }}">Döntetlen</p>
+          </div>
+          {% endfor %}
+        </section>
+      </header>
+
+      {% if not board_only %}
+      <section class="challenge-row" aria-labelledby="challenge-label">
+        <h2 id="challenge-label">Próba</h2>
+        <div class="chips" id="challenges" role="group" aria-label="Próba, amiért pont jár">
+          {% for name in challenges %}
+          <button type="button" class="chip" data-challenge="{{ name }}" aria-pressed="false">{{ name }}</button>
+          {% endfor %}
+        </div>
+        <p class="hint" id="active-challenge">Válassz próbát, vagy írj megjegyzést a ház kártyájára.</p>
+        <p class="status" id="status" role="status"></p>
+      </section>
+
+      <section class="houses" id="houses">
+        {% for house in houses %}
+        <article class="house" data-house="{{ house.slug }}" id="house-{{ house.slug }}">
+          <header class="banner">
+            <div>
+              <p class="animal">{{ house.animal }}</p>
+              <h2>{{ house.name }}</h2>
+              <p class="trait">{{ house.trait }}</p>
+            </div>
+            <p class="place" data-rank data-house="{{ house.slug }}">Döntetlen</p>
+          </header>
+          <form method="post" action="#" data-house="{{ house.slug }}">
+            <label class="note">
+              Megjegyzés
+              <input type="text" name="reason" maxlength="80" placeholder="Nem kötelező" autocomplete="off" aria-label="Megjegyzés: {{ house.name }}">
+            </label>
+            <div class="quick" role="group" aria-label="Gyors pontok: {{ house.name }}">
+              <button type="button" data-points="5">+5</button>
+              <button type="button" data-points="10">+10</button>
+              <button type="button" data-points="20">+20</button>
+              <button type="button" data-points="50">+50</button>
+              <button type="button" class="sub" data-points="-5">−5</button>
+              <button type="button" class="sub" data-points="-10">−10</button>
+            </div>
+            <div class="custom">
+              <label>
+                <span class="sr-only">Egyéni pont: {{ house.name }}</span>
+                <input type="number" name="custom" min="-500" max="500" step="1" inputmode="numeric" placeholder="Más">
+              </label>
+              <button type="submit">Pont</button>
+            </div>
+            <button type="button" class="house-reset" data-reset aria-label="{{ house.name }} nullázása">Nullázás</button>
+          </form>
+        </article>
+        {% endfor %}
+      </section>
+
+      <section class="log" aria-labelledby="history-label">
+        <div class="log-head">
+          <h2 id="history-label">Ponttörténet</h2>
+          <div class="toolbar">
+            <button type="button" class="finish" id="finish">Befejezés</button>
+            <button type="button" class="ghost" id="undo" disabled>Utolsó visszavonása</button>
+            <button type="button" class="ghost danger" id="reset">Kupa nullázása</button>
+          </div>
+        </div>
+        <ol class="feed" id="feed"></ol>
+      </section>
+
+      {% endif %}
+
+      {% if not board_only %}
+      <p class="footnote">A pontok ezen a gépen maradnak, ezért a frissítés nem törli a kupát. Telefonon vagy tévén így indítsd: <span class="mono">HOST=0.0.0.0</span>.</p>
+      {% endif %}
+    </main>
+
+    <noscript>
+      <p class="noscript">Kapcsold be a JavaScriptet a pontozáshoz. A fenti számok így is a jelenlegi kupát mutatják.</p>
+    </noscript>
+
+    <div class="celebration" id="celebration" hidden>
+      <canvas id="fireworks" aria-hidden="true"></canvas>
+      <div class="celebration-card">
+        <p class="celebration-kicker">A házkupa győztese</p>
+        <h2 class="celebration-name" id="celebration-name"></h2>
+        <p class="celebration-points" id="celebration-points"></p>
+        <button type="button" class="celebration-close" id="celebration-close">Tovább a kupához</button>
+      </div>
+    </div>
+
+    <audio id="theme" loop preload="auto" src="{{ url_for('static', filename='music/hedwig.mp3') }}"></audio>
+    <script id="initial-board" type="application/json">{{ board_json | safe }}</script>
+    <script src="{{ url_for('static', filename='app.js', v=17) }}"></script>
+  </body>
+</html>
